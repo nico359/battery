@@ -1,7 +1,10 @@
 # Battery
 
-A small GTK4/libadwaita app for FuriOS phones that lets you limit charging to a
-chosen percentage and cap the battery charging current.
+A small GTK4/libadwaita app for FuriOS phones (only tested on FLX1s) that lets you limit charging to a chosen percentage and cap the battery charging current.
+
+## Disclaimer
+
+Use it at your own risk. I tested it and everything seems to work as intended, but if your phone blows up or something, I won't take any responsibility for it.
 
 ## Screenshots
 
@@ -13,9 +16,9 @@ chosen percentage and cap the battery charging current.
 
 The app is split into two pieces:
 
-- `battery` — the sandboxed Flatpak GUI. It shows live battery status and talks
+- `battery` - the sandboxed Flatpak GUI. It shows live battery status and talks
   to the daemon over a Unix socket.
-- `battery-controld` — a small root daemon running as a systemd service. It
+- `battery-controld` - a small root daemon running as a systemd service. It
   enforces the settings through the MediaTek charger interfaces:
   - charge limit via `/proc/mtk_battery_cmd/current_cmd`
   - charging current via `/sys/devices/platform/charger/chg1_current`
@@ -41,7 +44,7 @@ within about 10 seconds.
 
 ## AI Disclosure
 
-This application was built with the assistance of AI (OpenCode with DeepSeek V4.1 Flash).
+This application was built with the assistance of AI (OpenCode with DeepSeek V4.1 Flash). In other terms, it's hella vibe coded.
 
 ## Building
 
