@@ -24,7 +24,7 @@ use adw::subclass::prelude::*;
 use gtk::{gio, glib};
 
 use crate::config::VERSION;
-use crate::BatteryWindow;
+use crate::window::build_window;
 
 mod imp {
     use super::*;
@@ -57,7 +57,7 @@ mod imp {
             let application = self.obj();
             // Get the current window or create one if necessary
             let window = application.active_window().unwrap_or_else(|| {
-                let window = BatteryWindow::new(&*application);
+                let window = build_window(&*application);
                 window.upcast()
             });
 
@@ -106,6 +106,7 @@ impl BatteryApplication {
             // Translators: Replace "translator-credits" with your name/username, and optionally an email or URL.
             .translator_credits(&gettext("translator-credits"))
             .copyright("© 2026 furios")
+            .comments(&gettext("Control battery charge limit and charging current"))
             .build();
 
         about.present(Some(&window));

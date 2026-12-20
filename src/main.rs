@@ -23,7 +23,6 @@ mod config;
 mod window;
 
 use self::application::BatteryApplication;
-use self::window::BatteryWindow;
 
 use config::{GETTEXT_PACKAGE, LOCALEDIR, PKGDATADIR};
 use gettextrs::{bind_textdomain_codeset, bindtextdomain, textdomain};
