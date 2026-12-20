@@ -20,7 +20,17 @@ start `battery-control.service` outside the Flatpak sandbox using
 approach as LACT's Flatpak setup.
 
 The daemon config is stored in `/var/lib/battery-control/config`, and its
-socket is `/run/battery-control.sock`.
+socket is `/run/battery-control.sock`. After the service is installed from the
+app, the app restarts itself once so the Flatpak sandbox picks up the new
+socket mount.
+
+## Credits
+
+- Flatpak service setup approach inspired by [LACT](https://github.com/ilya-zlobintsev/LACT)
+
+## AI Disclosure
+
+This application was built with the assistance of AI (OpenCode with DeepSeek V4.1 Flash).
 
 ## Building
 

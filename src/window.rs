@@ -24,7 +24,7 @@ use std::env;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::rc::Rc;
 use std::thread;
 use std::time::Duration;
@@ -337,7 +337,8 @@ fn install_service() -> Result<(), String> {
          {unit}\
          BATTERY_UNIT_EOF\n\
          systemctl daemon-reload\n\
-         systemctl enable --now battery-control.service\n"
+         systemctl enable battery-control.service\n\
+         systemctl restart battery-control.service\n"
     );
 
     let has_pkexec = Command::new("flatpak-spawn")
@@ -369,6 +370,18 @@ fn install_service() -> Result<(), String> {
             Err(stderr)
         }
     }
+}
+
+fn spawn_relaunch() -> Result<(), String> {
+    let script = "for i in $(seq 1 50); do [ -S /run/battery-control.sock ] && break; sleep 0.1; done; sleep 1; exec flatpak run io.github.nico359.battery";
+    Command::new("flatpak-spawn")
+        .args(["--host", "sh", "-c", script])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|err| format!("failed to relaunch the app: {err}"))
 }
 
 pub fn build_window<P: IsA<gtk::Application>>(application: &P) -> adw::ApplicationWindow {
@@ -603,10 +616,13 @@ pub fn build_window<P: IsA<gtk::Application>>(application: &P) -> adw::Applicati
     }
 
     // Service setup button.
+    let gtk_app = window.application();
     {
         let w = widgets.clone();
+        let gtk_app = gtk_app.clone();
         widgets.setup_button.connect_clicked(move |_| {
             let w = w.clone();
+            let gtk_app = gtk_app.clone();
             w.setup_button.set_sensitive(false);
             w.setup_row.set_title("Installing background service…");
             w.setup_row
@@ -626,7 +642,20 @@ pub fn build_window<P: IsA<gtk::Application>>(application: &P) -> adw::Applicati
                             Ok(()) => {
                                 w_poll
                                     .setup_row
-                                    .set_subtitle("Service installed. Waiting for it to start…");
+                                    .set_subtitle("Service installed. Restarting Battery…");
+                                match spawn_relaunch() {
+                                    Ok(()) => {
+                                        if let Some(app) = gtk_app.as_ref() {
+                                            app.quit();
+                                        }
+                                    }
+                                    Err(err) => {
+                                        w_poll.setup_row.set_title("Background service setup failed");
+                                        w_poll.setup_row.set_subtitle(&format!(
+                                            "Service installed, but {err}. Please reopen Battery."
+                                        ));
+                                    }
+                                }
                             }
                             Err(err) => {
                                 w_poll.setup_row.set_title("Background service setup failed");

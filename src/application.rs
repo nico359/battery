@@ -100,14 +100,22 @@ impl BatteryApplication {
         let about = adw::AboutDialog::builder()
             .application_name("Battery")
             .application_icon("io.github.nico359.battery")
-            .developer_name("furios")
+            .developer_name("nico359")
             .version(VERSION)
-            .developers(vec!["furios"])
+            .developers(vec!["nico359", "OpenCode (DeepSeek V4.1 Flash)"])
+            .comments("Control battery charge limit and charging current on FuriOS phones.\n\nBuilt with the assistance of AI (OpenCode with DeepSeek).")
+            .website("https://github.com/nico359/battery")
+            .issue_url("https://github.com/nico359/battery/issues")
+            .license_type(gtk::License::Gpl30)
             // Translators: Replace "translator-credits" with your name/username, and optionally an email or URL.
             .translator_credits(&gettext("translator-credits"))
-            .copyright("© 2026 furios")
-            .comments(&gettext("Control battery charge limit and charging current"))
+            .copyright("© 2026 nico359")
             .build();
+
+        about.add_credit_section(
+            Some(&gettext("Credits")),
+            &["LACT for the Flatpak daemon setup approach https://github.com/ilya-zlobintsev/LACT"],
+        );
 
         about.present(Some(&window));
     }
