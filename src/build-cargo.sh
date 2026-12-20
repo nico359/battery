@@ -19,11 +19,11 @@ CARGO_HOME="$build_root/cargo-home" "$cargo_bin" build $cargo_opt
 
 cp "$build_root/src/$profile/battery" "$outdir/battery"
 
-# The daemon only uses std and is run directly by the host systemd service, so
-# link it statically to avoid depending on the Flatpak runtime's glibc version.
+# The daemon only uses std and is run directly by the host systemd service.
+# It links only against glibc symbols old enough for FuriOS' glibc.
 rustc_bin="$(dirname "$cargo_bin")/rustc"
 if [ ! -x "$rustc_bin" ]; then
     rustc_bin="rustc"
 fi
-"$rustc_bin" --edition 2021 -O -C target-feature=+crt-static -C strip=symbols \
+"$rustc_bin" --edition 2021 -O -C strip=symbols \
     "$source_root/src/bin/battery-controld.rs" -o "$outdir/battery-controld"
