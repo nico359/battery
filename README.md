@@ -6,6 +6,14 @@ A small GTK4/libadwaita app for FuriOS phones (only tested on FLX1s) that lets y
 
 Use it at your own risk. I tested it and everything seems to work as intended, but if your phone blows up or something, I won't take any responsibility for it.
 
+## Download
+
+You can download the bundle from this repos release page or add either my flatpak repo or FuriHub flatpak repo if you are also interested in automatic updates or other apps.
+
+Refer to this if you want my flatpak repo: https://github.com/nico359/flatpak-repo
+
+Or this of you want to add FuriHub: https://github.com/FuriHub/repo
+
 ## Screenshots
 
 <div style="display: flex; flex-wrap: wrap; gap: 20px;">
