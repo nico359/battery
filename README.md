@@ -17,12 +17,17 @@ The app is split into two pieces:
 On first launch, if the daemon is not running, the app offers to install and
 start `battery-control.service` outside the Flatpak sandbox using
 `flatpak-spawn --host` and Polkit (`pkexec`). This follows the same general
-approach as LACT's Flatpak setup.
+approach as LACT's Flatpak setup. When the service is running, a "Remove
+background service" row is available in the app to stop and uninstall it.
 
 The daemon config is stored in `/var/lib/battery-control/config`, and its
 socket is `/run/battery-control.sock`. After the service is installed from the
 app, the app restarts itself once so the Flatpak sandbox picks up the new
 socket mount.
+
+Changes apply without replugging a charger: the charge limit cutoff/restart is
+applied directly, and the current cap is picked up by the charger polling loop
+within about 10 seconds.
 
 ## Credits
 
@@ -42,9 +47,12 @@ flatpak-builder --user --install --force-clean build-dir io.github.nico359.batte
 
 ## Uninstalling the service
 
+Use the "Remove background service" row in the app, or manually run:
+
 ```sh
 sudo systemctl disable --now battery-control.service
 sudo rm /etc/systemd/system/battery-control.service
 sudo rm -rf /var/lib/battery-control
+sudo rm -f /run/battery-control.sock
 sudo systemctl daemon-reload
 ```

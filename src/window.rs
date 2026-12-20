@@ -196,6 +196,9 @@ struct Widgets {
     speed_switch: adw::SwitchRow,
     speed_row: adw::ActionRow,
     speed_value_label: gtk::Label,
+    service_group: adw::PreferencesGroup,
+    remove_row: adw::ActionRow,
+    remove_button: gtk::Button,
     ui: Rc<UiState>,
 }
 
@@ -207,6 +210,8 @@ impl Widgets {
             "Battery needs a small privileged helper to control charging. Install it once outside the sandbox.",
         );
         self.setup_button.set_sensitive(true);
+        self.service_group.set_visible(true);
+        self.remove_button.set_sensitive(true);
 
         self.level_label.set_label(&format!("{}%", state.capacity));
         let status_text = if state.charging_stopped {
@@ -242,6 +247,7 @@ impl Widgets {
 
     fn show_disconnected(&self) {
         self.setup_group.set_visible(true);
+        self.service_group.set_visible(false);
         self.level_label.set_label("—");
         self.status_label.set_label("Service unavailable");
         self.current_label.set_label("—");
@@ -308,6 +314,38 @@ fn current_uid_gid() -> (u32, u32) {
     (uid, gid)
 }
 
+fn run_host_root(script: &str) -> Result<(), String> {
+    let has_pkexec = Command::new("flatpak-spawn")
+        .args(["--host", "sh", "-c", "command -v pkexec >/dev/null 2>&1"])
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false);
+
+    let mut command = Command::new("flatpak-spawn");
+    command.arg("--host");
+    if has_pkexec {
+        command.arg("pkexec");
+    } else {
+        command.args(["run0", "--pipe"]);
+    }
+    command.args(["sh", "-c", script]);
+
+    let output = command
+        .output()
+        .map_err(|err| format!("failed to run flatpak-spawn: {err}"))?;
+
+    if output.status.success() {
+        Ok(())
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        if stderr.is_empty() {
+            Err(format!("host command failed ({})", output.status))
+        } else {
+            Err(stderr)
+        }
+    }
+}
+
 fn install_service() -> Result<(), String> {
     let (app_path, app_commit) = parse_flatpak_info()?;
     let active_path = app_path.replace(&app_commit, "active");
@@ -341,35 +379,18 @@ fn install_service() -> Result<(), String> {
          systemctl restart battery-control.service\n"
     );
 
-    let has_pkexec = Command::new("flatpak-spawn")
-        .args(["--host", "sh", "-c", "command -v pkexec >/dev/null 2>&1"])
-        .status()
-        .map(|status| status.success())
-        .unwrap_or(false);
+    run_host_root(&script)
+}
 
-    let mut command = Command::new("flatpak-spawn");
-    command.arg("--host");
-    if has_pkexec {
-        command.arg("pkexec");
-    } else {
-        command.args(["run0", "--pipe"]);
-    }
-    command.args(["sh", "-c", &script]);
-
-    let output = command
-        .output()
-        .map_err(|err| format!("failed to run flatpak-spawn: {err}"))?;
-
-    if output.status.success() {
-        Ok(())
-    } else {
-        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        if stderr.is_empty() {
-            Err(format!("service setup failed ({})", output.status))
-        } else {
-            Err(stderr)
-        }
-    }
+fn uninstall_service() -> Result<(), String> {
+    let script = "set -eu\n\
+         systemctl disable --now battery-control.service >/dev/null 2>&1 || true\n\
+         rm -f /etc/systemd/system/battery-control.service\n\
+         rm -rf /var/lib/battery-control\n\
+         rm -f /run/battery-control.sock\n\
+         systemctl daemon-reload\n\
+         systemctl reset-failed battery-control.service >/dev/null 2>&1 || true\n";
+    run_host_root(script)
 }
 
 fn spawn_relaunch() -> Result<(), String> {
@@ -458,7 +479,7 @@ pub fn build_window<P: IsA<gtk::Application>>(application: &P) -> adw::Applicati
         .build();
     let limit_row = adw::ActionRow::builder()
         .title("Charge limit")
-        .subtitle("Resumes 5% below the target")
+        .subtitle("Resumes 5% below target. Applies even while plugged in.")
         .build();
     let limit_value_label = gtk::Label::new(Some("80%"));
     limit_value_label.add_css_class("numeric");
@@ -486,7 +507,7 @@ pub fn build_window<P: IsA<gtk::Application>>(application: &P) -> adw::Applicati
         .build();
     let speed_row = adw::ActionRow::builder()
         .title("Maximum current")
-        .subtitle("300 mA to 2.2 A")
+        .subtitle("300 mA to 2.2 A. Applies within ~10 s, even while plugged in.")
         .build();
     let speed_value_label = gtk::Label::new(Some("1.0 A"));
     speed_value_label.add_css_class("numeric");
@@ -504,6 +525,22 @@ pub fn build_window<P: IsA<gtk::Application>>(application: &P) -> adw::Applicati
     speed_group.add(&speed_row);
     page.add(&speed_group);
 
+    // Background service management group (shown when the service is running).
+    let service_group = adw::PreferencesGroup::builder()
+        .title("Background Service")
+        .build();
+    let remove_row = adw::ActionRow::builder()
+        .title("Remove background service")
+        .subtitle("Stop and delete battery-control.service and its configuration")
+        .build();
+    let remove_button = gtk::Button::with_label("Remove");
+    remove_button.add_css_class("destructive-action");
+    remove_button.set_valign(gtk::Align::Center);
+    remove_row.add_suffix(&remove_button);
+    service_group.add(&remove_row);
+    service_group.set_visible(false);
+    page.add(&service_group);
+
     let widgets = Widgets {
         setup_group,
         setup_row,
@@ -519,6 +556,9 @@ pub fn build_window<P: IsA<gtk::Application>>(application: &P) -> adw::Applicati
         speed_switch,
         speed_row,
         speed_value_label,
+        service_group,
+        remove_row,
+        remove_button,
         ui: Rc::new(UiState {
             updating: Cell::new(false),
             limit_soc: Cell::new(80),
@@ -671,6 +711,66 @@ pub fn build_window<P: IsA<gtk::Application>>(application: &P) -> adw::Applicati
                         w_poll
                             .setup_row
                             .set_subtitle("The setup helper exited unexpectedly");
+                        glib::ControlFlow::Break
+                    }
+                }
+            });
+        });
+    }
+
+    // Background service removal button.
+    {
+        let w = widgets.clone();
+        widgets.remove_button.connect_clicked(move |_| {
+            let w = w.clone();
+            w.remove_button.set_sensitive(false);
+            w.remove_row.set_title("Removing background service…");
+            w.remove_row
+                .set_subtitle("Waiting for authorization to remove the systemd unit.");
+
+            let (sender, receiver) = std::sync::mpsc::channel();
+            thread::spawn(move || {
+                let _ = sender.send(uninstall_service());
+            });
+
+            let w_poll = w.clone();
+            glib::timeout_add_local(Duration::from_millis(100), move || {
+                match receiver.try_recv() {
+                    Ok(result) => {
+                        w_poll.remove_button.set_sensitive(true);
+                        match result {
+                            Ok(()) => {
+                                w_poll.remove_row.set_title("Remove background service");
+                                w_poll.remove_row.set_subtitle(
+                                    "Stop and delete battery-control.service and its configuration",
+                                );
+                                w_poll.show_disconnected();
+                                w_poll
+                                    .setup_row
+                                    .set_title("Background service is not running");
+                                w_poll.setup_row.set_subtitle(
+                                    "Service removed. Install it again if you want to use charging controls.",
+                                );
+                                w_poll.setup_button.set_sensitive(true);
+                            }
+                            Err(err) => {
+                                w_poll
+                                    .remove_row
+                                    .set_title("Removing background service failed");
+                                w_poll.remove_row.set_subtitle(&err);
+                            }
+                        }
+                        glib::ControlFlow::Break
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        w_poll.remove_button.set_sensitive(true);
+                        w_poll
+                            .remove_row
+                            .set_title("Removing background service failed");
+                        w_poll
+                            .remove_row
+                            .set_subtitle("The helper exited unexpectedly");
                         glib::ControlFlow::Break
                     }
                 }
