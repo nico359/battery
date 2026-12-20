@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="battery">
+	<schema id="io.github.nico359.battery" path="/io/github/nico359/battery/">
+	</schema>
+</schemalist>

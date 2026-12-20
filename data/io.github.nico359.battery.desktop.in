@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Battery
+Exec=battery
+Icon=io.github.nico359.battery
+Terminal=false
+Type=Application
+Categories=Utility;
+Keywords=GTK;
+StartupNotify=true
+DBusActivatable=true

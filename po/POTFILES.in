@@ -1,0 +1,6 @@
+# List of source files containing translatable strings.
+# Please keep this file sorted alphabetically.
+data/io.github.nico359.battery.desktop.in
+data/io.github.nico359.battery.metainfo.xml.in
+data/io.github.nico359.battery.gschema.xml
+src/window.ui
