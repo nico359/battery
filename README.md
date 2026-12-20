@@ -3,6 +3,12 @@
 A small GTK4/libadwaita app for FuriOS phones that lets you limit charging to a
 chosen percentage and cap the battery charging current.
 
+## Screenshots
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px;">
+  <img src="data/overview.png" width="200" style="flex: 1; min-width: 250px;" />
+</div>
+
 ## How it works
 
 The app is split into two pieces:

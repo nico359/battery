@@ -41,6 +41,13 @@
     <color type="primary" scheme_preference="dark">#1c71d8</color>
   </branding>
 
+  <screenshots>
+    <screenshot type="default">
+      <caption>Charge limit and charging controls</caption>
+      <image>https://raw.githubusercontent.com/nico359/battery/refs/heads/main/data/overview.png</image>
+    </screenshot>
+  </screenshots>
+
   <releases>
     <release version="0.1.0" date="2026-12-20">
       <description translate="no">
