@@ -52,6 +52,7 @@ struct DaemonState {
     current_now: i64,
     voltage_now: i64,
     temp: i64,
+    online: bool,
     charging_stopped: bool,
 }
 
@@ -105,6 +106,7 @@ fn parse_state(line: &str) -> Result<DaemonState, String> {
         current_now: get_i64(&values, "current_now")?,
         voltage_now: get_i64(&values, "voltage_now")?,
         temp: get_i64(&values, "temp")?,
+        online: get_bool(&values, "online")?,
         charging_stopped: get_bool(&values, "charging_stopped")?,
     })
 }
@@ -214,7 +216,9 @@ impl Widgets {
         self.remove_button.set_sensitive(true);
 
         self.level_label.set_label(&format!("{}%", state.capacity));
-        let status_text = if state.charging_stopped {
+        let status_text = if !state.online {
+            "Discharging".to_string()
+        } else if state.charging_stopped {
             "Charging paused (limit)".to_string()
         } else {
             human_status(&state.status)
